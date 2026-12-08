@@ -18,7 +18,12 @@ const ImageGallery: React.FC<ImageGalleryProps> = ({ images }) => {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const lightboxRef = useRef<HTMLDivElement>(null);
 
-  const categories = ['Все', ...Array.from(new Set(images.map((img) => img.category)))];
+  const categories = [
+    'Все',
+    ...Array.from(new Set(images.map((img) => img.category.trim()))).filter(
+      (category) => category && category !== 'Все',
+    ),
+  ];
 
   const filteredImages =
     selectedCategory === 'Все' ? images : images.filter((img) => img.category === selectedCategory);
@@ -113,7 +118,9 @@ const ImageGallery: React.FC<ImageGalleryProps> = ({ images }) => {
               <div className="absolute inset-0 bg-linear-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                 <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
                   <h3 className="font-semibold text-sm mb-1">{image.title}</h3>
-                  <span className="text-xs bg-blue-600 px-2 py-1 rounded-full">{image.category}</span>
+                  {image.category.trim() && (
+                    <span className="text-xs bg-blue-600 px-2 py-1 rounded-full">{image.category}</span>
+                  )}
                 </div>
 
                 <div className="absolute top-4 right-4">
@@ -185,9 +192,11 @@ const ImageGallery: React.FC<ImageGalleryProps> = ({ images }) => {
 
               <div className="mt-4 text-center text-white max-w-2xl">
                 <h3 className="text-xl font-bold mb-2">{filteredImages[lightboxIndex].title}</h3>
-                <span className="inline-block bg-blue-600 px-3 py-1 rounded-full text-sm">
-                  {filteredImages[lightboxIndex].category}
-                </span>
+                {filteredImages[lightboxIndex].category.trim() && (
+                  <span className="inline-block bg-blue-600 px-3 py-1 rounded-full text-sm">
+                    {filteredImages[lightboxIndex].category}
+                  </span>
+                )}
                 <p className="mt-2 text-sm text-gray-300">
                   {lightboxIndex + 1} из {filteredImages.length}
                 </p>
