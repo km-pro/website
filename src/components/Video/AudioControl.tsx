@@ -55,28 +55,11 @@ export const AudioControl = ({ volume, isMuted, onVolumeChange, onMuteToggle, cl
       }}
     >
       <div
-        className={`
-          flex items-center bg-white/20 rounded-full overflow-hidden
-          transition-all duration-300 ease-in-out
-          ${isExpanded ? 'w-36' : 'w-10'}
-        `}
+        className={`absolute bottom-full left-1/2 -translate-x-1/2 pb-2 transition-opacity duration-200 ${
+          isExpanded ? 'opacity-100' : 'pointer-events-none opacity-0'
+        }`}
       >
-        <button
-          type="button"
-          onClick={handleVolumeIconClick}
-          className="shrink-0 p-2 hover:bg-white/30 transition-colors focus:outline-none focus:ring-2 focus:ring-white/40"
-          aria-label={isMuted ? 'Включить звук' : 'Выключить звук'}
-          title={isMuted ? 'Включить звук' : 'Выключить звук'}
-        >
-          {getVolumeIcon()}
-        </button>
-
-        <div
-          className={`
-            flex grow px-3 transition-all duration-300 h-full align-middle
-            ${isExpanded ? 'opacity-100 w-24' : 'opacity-0 w-0'}
-          `}
-        >
+        <div className="flex h-28 w-9 items-center justify-center rounded-full bg-black/70 py-4 backdrop-blur-sm">
           <input
             type="range"
             min="0"
@@ -91,7 +74,9 @@ export const AudioControl = ({ volume, isMuted, onVolumeChange, onMuteToggle, cl
               }
             }}
             className="
-              w-full h-1 bg-white/30 rounded-lg appearance-none cursor-pointer
+              h-full w-1 bg-white/30 rounded-lg appearance-none cursor-pointer
+              [writing-mode:vertical-lr] [direction:rtl]
+              focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60
               [&::-webkit-slider-thumb]:appearance-none
               [&::-webkit-slider-thumb]:w-3
               [&::-webkit-slider-thumb]:h-3
@@ -113,6 +98,16 @@ export const AudioControl = ({ volume, isMuted, onVolumeChange, onMuteToggle, cl
           />
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={handleVolumeIconClick}
+        className="block cursor-pointer rounded-full bg-white/20 p-2 transition-colors hover:bg-white/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+        aria-label={isMuted ? 'Включить звук' : 'Выключить звук'}
+        title={isMuted ? 'Включить звук' : 'Выключить звук'}
+      >
+        {getVolumeIcon()}
+      </button>
     </div>
   );
 };

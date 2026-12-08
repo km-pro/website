@@ -22,10 +22,10 @@ export const VideoControlButton = ({
       type="button"
       onClick={onClick}
       className={`
-        p-2 rounded-full bg-white/20 
+        p-2 rounded-full bg-white/20 cursor-pointer
         hover:bg-white/30 
         transition-colors 
-        focus:outline-none focus:ring-2 focus:ring-white/40 
+        focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 
         ${className}
       `}
       aria-label={label}

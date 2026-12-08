@@ -1,130 +1,101 @@
 import type React from 'react';
-import { useRef, useState, useCallback, useEffect } from 'react';
+import { useRef, useState } from 'react';
+import { formatTime } from './formatTime';
 
-interface ProgressBarProps {
+type ProgressBarProps = {
   progress: number;
   duration: number;
   onSeek: (time: number) => void;
-}
+};
+
+const KEYBOARD_SEEK_STEP = 5;
 
 export const ProgressBar = ({ progress, duration, onSeek }: ProgressBarProps) => {
-  const progressBarRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [hoverPosition, setHoverPosition] = useState<number | null>(null);
 
-  const formatTime = (time: number) => {
-    const minutes = Math.floor(time / 60);
-    const seconds = Math.floor(time % 60);
-    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+  const positionAt = (clientX: number) => {
+    const rect = trackRef.current?.getBoundingClientRect();
+    if (!rect?.width) return 0;
+    return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
   };
 
-  const calculatePosition = useCallback((clientX: number) => {
-    if (!progressBarRef.current) return 0;
+  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!duration) return;
 
-    const rect = progressBarRef.current.getBoundingClientRect();
-    const position = (clientX - rect.left) / rect.width;
-    return Math.max(0, Math.min(1, position));
-  }, []);
-
-  const handleMouseMove = useCallback(
-    (e: MouseEvent) => {
-      if (!isDragging) return;
-
-      const position = calculatePosition(e.clientX);
-      onSeek(position * duration);
-    },
-    [isDragging, calculatePosition, duration, onSeek],
-  );
-
-  const handleMouseUp = useCallback(() => {
-    setIsDragging(false);
-  }, []);
-
-  useEffect(() => {
-    if (isDragging) {
-      document.addEventListener('mousemove', handleMouseMove);
-      document.addEventListener('mouseup', handleMouseUp);
-    }
-
-    return () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-    };
-  }, [isDragging, handleMouseMove, handleMouseUp]);
-
-  const handleMouseDown = (e: React.MouseEvent) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
     setIsDragging(true);
-    const position = calculatePosition(e.clientX);
-    onSeek(position * duration);
+    onSeek(positionAt(event.clientX) * duration);
   };
 
-  const handleMouseHover = (e: React.MouseEvent) => {
-    const rect = progressBarRef.current?.getBoundingClientRect();
-    if (!rect) return;
-
-    const position = calculatePosition(e.clientX);
-    setHoverPosition(position);
+  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const position = positionAt(event.clientX);
+    if (event.pointerType === 'mouse') setHoverPosition(position);
+    if (isDragging) onSeek(position * duration);
   };
 
-  const handleMouseLeave = () => {
-    setHoverPosition(null);
+  const stopDragging = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    setIsDragging(false);
   };
 
   const currentTime = (progress / 100) * duration;
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    const step = 5;
+  const handleKeyDown = (event: React.KeyboardEvent) => {
     const targets: Record<string, number> = {
-      ArrowRight: currentTime + step,
-      ArrowUp: currentTime + step,
-      ArrowLeft: currentTime - step,
-      ArrowDown: currentTime - step,
+      ArrowRight: currentTime + KEYBOARD_SEEK_STEP,
+      ArrowUp: currentTime + KEYBOARD_SEEK_STEP,
+      ArrowLeft: currentTime - KEYBOARD_SEEK_STEP,
+      ArrowDown: currentTime - KEYBOARD_SEEK_STEP,
       Home: 0,
       End: duration,
     };
-    if (!(e.key in targets)) return;
+    if (!(event.key in targets)) return;
 
-    e.preventDefault();
-    onSeek(Math.max(0, Math.min(duration, targets[e.key])));
+    event.preventDefault();
+    onSeek(Math.max(0, Math.min(duration, targets[event.key])));
   };
 
   return (
-    <div className="relative group mb-2">
-      <div
-        ref={progressBarRef}
-        className="h-2 hover:h-2 bg-white/30 cursor-pointer transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-        role="slider"
-        tabIndex={0}
-        aria-label="Перемотка видео"
-        aria-valuemin={0}
-        aria-valuemax={Math.round(duration)}
-        aria-valuenow={Math.round(currentTime)}
-        aria-valuetext={`${formatTime(currentTime)} из ${formatTime(duration)}`}
-        onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseHover}
-        onMouseLeave={handleMouseLeave}
-        onKeyDown={handleKeyDown}
-      >
-        <div
-          className="absolute top-0 left-0 h-full bg-blue-600 transition-all duration-100 rounded-r-full"
-          style={{ width: `${progress}%` }}
-        >
+    <div
+      ref={trackRef}
+      className="group/progress relative py-2 cursor-pointer touch-none rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+      role="slider"
+      tabIndex={0}
+      aria-label="Перемотка видео"
+      aria-valuemin={0}
+      aria-valuemax={Math.round(duration)}
+      aria-valuenow={Math.round(currentTime)}
+      aria-valuetext={`${formatTime(currentTime)} из ${formatTime(duration)}`}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={stopDragging}
+      onPointerCancel={stopDragging}
+      onPointerLeave={() => setHoverPosition(null)}
+      onKeyDown={handleKeyDown}
+    >
+      <div className="relative h-1 rounded-full bg-white/30 transition-[height] duration-150 group-hover/progress:h-1.5">
+        {hoverPosition !== null && (
           <div
-            className={`
-              absolute right-0 top-1/2 -translate-y-1/2 
-              w-3 h-3 bg-white rounded-full 
-              transform scale-0 group-hover:scale-100
-              transition-transform duration-200
-              shadow-md
-              ${isDragging ? 'scale-100' : ''}
-            `}
+            className="absolute inset-y-0 left-0 rounded-full bg-white/30"
+            style={{ width: `${hoverPosition * 100}%` }}
           />
-        </div>
+        )}
+        <div className="absolute inset-y-0 left-0 rounded-full bg-blue-500" style={{ width: `${progress}%` }} />
+        <div
+          className={`absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-md transition-transform duration-150 group-hover/progress:scale-100 ${
+            isDragging ? 'scale-100' : 'scale-0'
+          }`}
+          style={{ left: `${progress}%` }}
+        />
       </div>
 
       {hoverPosition !== null && (
         <div
-          className="absolute bottom-full mb-2 px-2 py-1 bg-black/80 text-white text-xs rounded transform -translate-x-1/2"
+          className="pointer-events-none absolute bottom-full mb-1 -translate-x-1/2 rounded bg-black/80 px-2 py-1 text-xs text-white tabular-nums"
           style={{ left: `${hoverPosition * 100}%` }}
         >
           {formatTime(hoverPosition * duration)}

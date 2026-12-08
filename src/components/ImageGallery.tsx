@@ -1,9 +1,11 @@
 import type React from 'react';
 import { useCallback, useState, useEffect, useRef } from 'react';
-import { X, ChevronLeft, ChevronRight, ZoomIn } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, ZoomIn, Play } from 'lucide-react';
+import VideoPlayer from './Video';
 
 type GalleryImage = {
   src: string;
+  video?: string;
   alt: string;
   title: string;
   category: string;
@@ -47,8 +49,14 @@ const ImageGallery: React.FC<ImageGalleryProps> = ({ images }) => {
     if (!isLightboxOpen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      const isSliderFocused =
+        event.target instanceof HTMLElement && event.target.closest('input, [role="slider"]') !== null;
+
       if (event.key === 'Escape') {
+        if (document.fullscreenElement) return;
         setLightboxIndex(null);
+      } else if (isSliderFocused) {
+        return;
       } else if (event.key === 'ArrowLeft') {
         navigateImage(-1);
       } else if (event.key === 'ArrowRight') {
@@ -123,19 +131,29 @@ const ImageGallery: React.FC<ImageGalleryProps> = ({ images }) => {
                   )}
                 </div>
 
-                <div className="absolute top-4 right-4">
-                  <div className="bg-white/20 backdrop-blur-sm rounded-full p-2">
-                    <ZoomIn className="w-5 h-5 text-white" />
+                {!image.video && (
+                  <div className="absolute top-4 right-4">
+                    <div className="bg-white/20 backdrop-blur-sm rounded-full p-2">
+                      <ZoomIn className="w-5 h-5 text-white" />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {image.video && (
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <div className="bg-black/50 backdrop-blur-sm rounded-full p-4 transition-transform duration-300 group-hover:scale-110">
+                    <Play className="w-8 h-8 text-white fill-white" />
                   </div>
                 </div>
-              </div>
+              )}
             </div>
 
             <button
               type="button"
               onClick={() => openLightbox(index)}
               className="absolute inset-0 cursor-pointer rounded-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500"
-              aria-label={`Открыть изображение: ${image.title}`}
+              aria-label={`${image.video ? 'Открыть видео' : 'Открыть изображение'}: ${image.title}`}
             />
           </div>
         ))}
@@ -184,11 +202,24 @@ const ImageGallery: React.FC<ImageGalleryProps> = ({ images }) => {
             )}
 
             <div className="relative max-w-full max-h-full flex flex-col items-center">
-              <img
-                src={filteredImages[lightboxIndex].src}
-                alt={filteredImages[lightboxIndex].alt}
-                className="max-w-full max-h-[80vh] object-contain rounded-lg shadow-2xl"
-              />
+              {filteredImages[lightboxIndex].video ? (
+                <VideoPlayer
+                  key={filteredImages[lightboxIndex].video}
+                  src={filteredImages[lightboxIndex].video}
+                  poster={filteredImages[lightboxIndex].src}
+                  label={filteredImages[lightboxIndex].alt}
+                  className="max-w-full rounded-lg shadow-2xl"
+                  videoClassName="max-w-full max-h-[80vh] w-auto h-auto"
+                  autoplay
+                  muted
+                />
+              ) : (
+                <img
+                  src={filteredImages[lightboxIndex].src}
+                  alt={filteredImages[lightboxIndex].alt}
+                  className="max-w-full max-h-[80vh] object-contain rounded-lg shadow-2xl"
+                />
+              )}
 
               <div className="mt-4 text-center text-white max-w-2xl">
                 <h3 className="text-xl font-bold mb-2">{filteredImages[lightboxIndex].title}</h3>
