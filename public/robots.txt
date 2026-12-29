@@ -28,9 +28,6 @@ Disallow: /references/torgovie_kompanii/k_rauta_finljandija/
 Disallow: /products/stellazhnij_mezonin/mezoninnie_system/feed/
 Disallow: /references/reshenija_dlja_proizvodstva/
 Disallow: /references/vertikal_nie_lifti_tornado/
-Disallow: /products/pallet_handling/uzkoprohodnie_stellazhi/
-Disallow: /products/small_part_handling/uzkoprohodnie_polochnie_stellazhi_s90/
-Disallow: /references/storing_of_pallets/pallet_flow/nanso_grup_finljandija/
 Disallow: */rss/
 Disallow: */feed/
 
